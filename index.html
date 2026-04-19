@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>我的第一个计算器</title>
+    <style>
+       .calculator {
+            width: 300px;
+            margin: 50px auto;
+            border: 2px solid #333;
+            border-radius: 10px;
+            padding: 20px;
+            background-color: #f0f0f0;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .display {
+            width: 100%;
+            height: 60px;
+            background-color: #222;
+            color: #0f0;
+            font-size: 36px;
+            text-align: right;
+            padding: 10px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .btn {
+            height: 60px;
+            font-size: 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 3px 5px rgba(0,0,0,0.2);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .number {
+            background-color: #fff;
+            color: #333;
+        }
+
+        .operator {
+            background-color: #ff9500;
+            color: white;
+        }
+
+        .clear {
+            background-color: #ff3b30;
+            color: white;
+        }
+
+        .equals {
+            background-color: #4cd964;
+            color: white;
+            grid-column: span 1;
+        }
+
+        .decimal {
+            background-color: #5ac8fa;
+            color: white;
+        }
+        .history-section {
+        margin-top: 20px;
+        padding: 15px;
+        background-color: #fff;
+        border-radius: 8px;
+        border: 1px solid #ddd;
+        }
+
+        .history-section h3 {
+        margin: 0 0 10px 0;
+        color: #333;
+        font-size: 18px;
+        }
+
+        .history-list {
+        max-height: 200px;
+        overflow-y: auto;
+        margin-bottom: 10px;
+        }
+
+        .history-item {
+        padding: 8px;
+        margin: 5px 0;
+        background-color: #f9f9f9;
+        border-left: 3px solid #4cd964;
+        border-radius: 4px;
+        font-family: 'Courier New', monospace;
+        }
+
+        .history-clear {
+        width: 100%;
+        background-color: #ff9500;
+        color: white;
+        font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="display" id="display">0</div>
+        <div class="buttons">
+            <button class="btn clear">C</button>
+            <button class="btn operator">/</button>
+            <button class="btn operator">*</button>
+            <button class="btn operator">-</button>
+            
+            <button class="btn number">7</button>
+            <button class="btn number">8</button>
+            <button class="btn number">9</button>
+            <button class="btn operator">+</button>
+            
+            <button class="btn number">4</button>
+            <button class="btn number">5</button>
+            <button class="btn number">6</button>
+            <button class="btn equals">=</button>
+            
+            <button class="btn number">1</button>
+            <button class="btn number">2</button>
+            <button class="btn number">3</button>
+            <button class="btn number">0</button>
+            
+            <button class="btn decimal">.</button>
+        </div>
+    </div>
+    <div class="history-section">
+        <h3>计算历史</h3>
+        <div class="history-list" id="historyList">
+            <!-- 历史记录会动态显示在这里 -->
+        </div>
+        <button class="btn history-clear" id="clearHistory">清除历史</button>
+    </div>
+    <script>
+        // 获取显示区域
+var display = document.getElementById('display');
+var currentInput = '0';  // 当前输入
+var previousInput = '';  // 上一个输入
+var operator = '';       // 当前运算符
+var resetDisplay = false; // 是否需要重置显示
+// 历史记录数组
+var historyRecords = [];
+
+// 页面加载完成后执行
+document.addEventListener('DOMContentLoaded', function() {
+  // 获取清除历史记录按钮
+  var clearHistoryBtn = document.getElementById('clearHistory');
+  if (clearHistoryBtn) {
+    clearHistoryBtn.addEventListener('click', clearHistory);
+  }
+  
+  // 初始化显示历史记录
+  updateHistoryDisplay();
+});
+// 获取所有按钮
+var buttons = document.querySelectorAll('.btn');
+
+// 给每个按钮添加点击事件
+buttons.forEach(function(button) {
+    button.addEventListener('click', function() {
+        var value = this.textContent;
+        
+        // 处理数字按钮
+        if (this.classList.contains('number')) {
+            handleNumber(value);
+        }
+        // 处理运算符按钮
+        else if (this.classList.contains('operator')) {
+            handleOperator(value);
+        }
+        // 处理等号按钮
+        else if (this.classList.contains('equals')) {
+            handleEquals();
+        }
+        // 处理清除按钮
+        else if (this.classList.contains('clear')) {
+            handleClear();
+        }
+        // 处理小数点按钮
+        else if (this.classList.contains('decimal')) {
+            handleDecimal();
+        }
+    });
+});
+
+// 处理数字输入
+function handleNumber(num) {
+    if (currentInput === '0' || resetDisplay) {
+        currentInput = num;
+        resetDisplay = false;
+    } else {
+        currentInput += num;
+    }
+    display.textContent = currentInput;
+}
+
+// 处理运算符
+function handleOperator(op) {
+    if (operator && !resetDisplay) {
+        handleEquals();
+    }
+    previousInput = currentInput;
+    operator = op;
+    resetDisplay = true;
+}
+
+// 处理等号
+function handleEquals() {
+  if (!operator || resetDisplay) return;
+  
+  var prev = parseFloat(previousInput);
+  var current = parseFloat(currentInput);
+  var result = 0;
+  var expression = previousInput + " " + operator + " " + currentInput;
+  
+  switch(operator) {
+    case '+':
+      result = prev + current;
+      break;
+    case '-':
+      result = prev - current;
+      break;
+    case '*':
+      result = prev * current;
+      break;
+    case '/':
+      if (current === 0) {
+        result = '错误：不能除以0';
+      } else {
+        result = prev / current;
+      }
+      break;
+  }
+  
+  // 如果是数字，保留两位小数
+  if (typeof result === 'number') {
+    result = Math.round(result * 100) / 100;
+  }
+  
+  display.textContent = result;
+  currentInput = result.toString();
+  operator = '';
+  resetDisplay = true;
+  
+  // 保存到历史记录（只有当结果是数字时才保存）
+  if (typeof result === 'number') {
+    addToHistory(expression, result);
+  }
+  // 添加历史记录
+function addToHistory(expression, result) {
+  // 创建记录对象
+  var record = {
+    expression: expression,
+    result: result,
+    time: new Date().toLocaleTimeString()  // 获取当前时间
+  };
+  
+  // 添加到数组开头（最新的显示在最上面）
+  historyRecords.unshift(record);
+  
+  // 限制最多保存10条记录
+  if (historyRecords.length > 10) {
+    historyRecords.pop();  // 移除最老的一条
+  }
+  
+  // 更新显示
+  updateHistoryDisplay();
+}
+
+// 更新历史记录显示
+function updateHistoryDisplay() {
+  var historyList = document.getElementById('historyList');
+  historyList.innerHTML = '';  // 清空现有内容
+  
+  if (historyRecords.length === 0) {
+    historyList.innerHTML = '<div class="history-item">暂无历史记录</div>';
+    return;
+  }
+  
+  // 遍历数组，创建历史记录项
+  historyRecords.forEach(function(record, index) {
+    var item = document.createElement('div');
+    item.className = 'history-item';
+    item.innerHTML = `
+      <strong>${record.expression} = ${record.result}</strong>
+      <div style="font-size: 12px; color: #666;">${record.time}</div>
+    `;
+    historyList.appendChild(item);
+  });
+}
+
+// 清除历史记录
+function clearHistory() {
+  historyRecords = [];  // 清空数组
+  updateHistoryDisplay();  // 更新显示
+}
+}
+
+// 处理清除
+function handleClear() {
+    currentInput = '0';
+    previousInput = '';
+    operator = '';
+    resetDisplay = false;
+    display.textContent = currentInput;
+}
+
+// 处理小数点
+function handleDecimal() {
+    if (resetDisplay) {
+        currentInput = '0.';
+        resetDisplay = false;
+    } else if (currentInput.indexOf('.') === -1) {
+        currentInput += '.';
+    }
+    display.textContent = currentInput;
+}
+    </script>
+</body>
+</html>
